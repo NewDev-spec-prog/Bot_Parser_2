@@ -54,22 +54,21 @@ async def min_price(user_game: str, session, headers):
         return list_par
     else:
         return 0
-async def convertation(user_game: str):
+async def convertation(user_game: str, session: aiohttp.ClientSession):
     headers = {"User-Agent": "Mozilla/5.0"}
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as session:
-        result = await min_price(user_game, session, headers=headers)
-        if result != 0:
-            async with session.get(url = 'https://finance.rambler.ru/calculators/converter/1-RUB-KZT/') as response:
-                rt = await response.text()
-                try:
-                    soup = BeautifulSoup(rt, 'html.parser')
-                    qoute = soup.find('div', class_='N_cub_8e').find_all('div', class_='d91LCLX_')
-                    for i in qoute:
-                        rate = i.find('span', class_='x9LZBMwk').text
-                    for i in result:
-                        i[1] = f'{i[1]} RUB / {round(i[1] * float(rate), 2)} KZT'
-                except AttributeError:
-                    pass
-            return result
-        else:
-            return 0
+    result = await min_price(user_game, session, headers=headers)
+    if result != 0:
+        async with session.get(url = 'https://finance.rambler.ru/calculators/converter/1-RUB-KZT/') as response:
+            rt = await response.text()
+            try:
+                soup = BeautifulSoup(rt, 'html.parser')
+                qoute = soup.find('div', class_='N_cub_8e').find_all('div', class_='d91LCLX_')
+                for i in qoute:
+                    rate = i.find('span', class_='x9LZBMwk').text
+                for i in result:
+                    i[1] = f'{i[1]} RUB / {round(i[1] * float(rate), 2)} KZT'
+            except AttributeError:
+                pass
+        return result
+    else:
+        return None
